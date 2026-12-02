@@ -256,7 +256,12 @@ def test_prompt_follows_the_fixture_skill_and_defaults_to_soc_investigate():
     ru = rt._prompt({"skill": "rule-tuning", "input": {"type": "rules", "payload": "RULE-1 ..."}})
     assert "per the rule-tuning skill" in ru and ru.endswith("RULE-1 ...")
     assert "soc-investigate" not in q and "soc-investigate" not in ru
-    assert set(rt._DRIVE) == set(rt._JUDGE_HANDED) == {"soc-investigate", "triage-cases", "rule-tuning"}
+    assert set(rt._DRIVE) == set(rt._JUDGE_HANDED) == {"soc-investigate", "triage-cases", "rule-tuning",
+                                                      "intel-sweep", "threat-briefing"}
+    sw = rt._prompt({"skill": "intel-sweep", "input": {"type": "advisory", "payload": "AA26-000A ..."}})
+    assert "per the intel-sweep skill" in sw and sw.endswith("AA26-000A ...")
+    tb = rt._prompt({"skill": "threat-briefing", "input": {"type": "feed", "payload": "CVE-2026-0001 ..."}})
+    assert "per the threat-briefing skill" in tb and "below is the feed" in tb
 
 
 def test_required_disclosure_axis_grades_the_flagged_line():

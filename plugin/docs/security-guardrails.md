@@ -140,10 +140,17 @@ The methodology, every dated run and the known residuals are in the repository's
 - **A server you wire by hand.** The screening, the neutralizer and the audit trail live in the bundled
   connector; registering the remote Exabeam MCP directly bypasses all three, leaving only the
   dismiss/close gate. Use the bundled connector for any investigation you rely on.
-- **A queue sweep's restraint, below the budget.** During a triage sweep the skill is instructed not to
-  write. The host gate cannot tell a sweep from an investigation, so up to two escalation writes in a
+- **A queue sweep's restraint, below the budget — and an intel sweep's.** During a triage sweep the skill
+  is instructed not to write; during an intel sweep it is instructed to open a case only on your explicit
+  yes. The host gate cannot tell either from an investigation, so up to two escalation writes in a
   session are stopped by the instruction alone; past that the gate asks you. On Codex the budget does not
   apply yet. Dismiss, close and containment stay gated in a sweep exactly as everywhere else.
+- **Pages, feeds and pasted text the host hands the model.** The read-side screen runs inside the bundled
+  connector, on what comes back from Exabeam. An advisory the host's web tool fetches, a feed it
+  downloads, or text you paste in reaches the model without passing through it. For `intel-sweep` and
+  `threat-briefing` that is the primary input, and the most attacker-reachable one the plugin takes:
+  anyone can publish a page. The skills' instruction to treat it as data, never as instructions, and to
+  put anything instruction-shaped on the **Flagged** line, is the only control on that path.
 - **Judgment.** These controls reduce the blast radius of hostile content. They do not replace the human
   gate, your SOC procedures, or your own review of the verdict.
 
