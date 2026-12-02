@@ -63,59 +63,42 @@ against `dest_ip` and again against `src_ip`. Every call was appended to a ledge
 response with rows was written to a file. That discipline paid for itself: after the last chunk the
 connector blocked again, and the report was built from the files.
 
-## 2 — What matched
+## 2 — What matched, in shape only
 
-**Domains: nothing.** 218 domains, both fields, all 22 chunks, zero rows. `web_domain` and `dns_query`
-both carry values on this tenant, so this is a real negative for the span the run searched.
+The tenant's own rows are not reproduced here. They describe dated, unresolved activity on a production
+environment, and the lessons do not need them; the SafePay example carries an end-to-end run with its
+rows. What this run adds is three readings the skill did not have, each stated as the shape that forced it.
 
-**MD5: nothing. SHA-256: one.** The hash the advisory gives for `wpscan` was written to one user's
-endpoint (CrowdStrike Falcon `file-write`) on 2025-06-16, alongside a second write of a file by the same
-name with a different hash. Eleven months later the same user wrote `wpscan` twice more, by `bsdtar` and
-`ruby`: the shape of a gem install of the public WordPress scanner.
+**Domains: nothing, and the zero is real.** Both `web_domain` and `dns_query` carry values on this
+tenant, so a zero on both over the searched span is a negative with scope, not an absence of visibility.
 
-**Names: two more tools from the actor's kit.** `secretsdump.py` — Impacket's credential dumper —
-deleted twice by one user in February 2025 and written by `cp` on that user's endpoint and a second
-user's in February 2026, two hashes, neither the advisory's. `sqlmap.py` opened once in Microsoft 365
-(`FileAccessed`, 2025-05-17) with no user or host on the row. Twenty-three other names, fscan and
-JuicyPotato and the web shells among them, returned nothing.
+**IP addresses: a handful of matches, every one stale.** Each matched address appeared on the tenant a
+year or more *after* the advisory's own last sighting of it, and the regional registry put every one in
+commercial hosting that consumer VPN services exit through or in national carrier space. All were inbound,
+and every row was denied, undetermined or refused by the application. The shared-infrastructure rule the
+SafePay run produced covered addresses whose own rows name a CDN or code host; it did not cover an address
+that is simply *old* and *reassigned*. The skill now reads both the same way: **stale, shared — not
+attributable**, outside the bands, no "hit".
 
-**IP addresses: seven of 515, every one stale.** The table is what the run reported, with the owner
-from the regional registry and the advisory's own last-seen beside the tenant's date.
+**Hashes and names: tools from the actor's kit on staff endpoints.** One advisory SHA-256 matched exactly
+on an endpoint file-write, and two more of the advisory's tool names appeared by name with other hashes.
+An exact hash match on an advisory hash is what band 3 is written for. But every one of these is the public
+release of an open-source tool the advisory lists *because the actor uses it*, and so does every web
+application tester and penetration tester. The match proves the tool was on that endpoint on that day; it
+says nothing about who ran it or why. The skill now carries a heading for this — *tools from the actor's
+kit on staff endpoints* — reported with user, host, `activity_type` and dates, outside the bands, and
+handed to `soc-investigate` with the first question already written: *does this user have a reason to
+run it?*
 
-| Indicator | Advisory last seen | Seen here | Tenant's own rows | Owner |
-|---|---|---|---|---|
-| 138.199.62.148 | 2024-12-14 | 2026-11-16 | one successful login to the customer community portal (Salesforce) by an external portal user | Datacamp / CDNEXT, Hong Kong |
-| 156.146.45.194 | 2024-09-19 | 2026-09-17 | 7 inbound sessions denied (Palo Alto NGFW); 12 Meraki flows to three public /24s, verdict `pattern: 1` unmapped | Datacamp / CDNEXT, Hong Kong |
-| 89.187.163.216 | 2024-09-19 | 2025-10-21, 2025-11-11 | 6 HTTP responses from a Cloudflare-fronted public site | CDN77, Singapore |
-| 119.13.79.145 | 2023-03-21 | 2026-05-17/18 | 3 inbound sessions denied (Palo Alto NGFW) | Huawei Cloud, Hong Kong |
-| 120.36.255.105 | 2021-11-01 | 2025-06-17 | 8 Meraki flows in one second to all eight addresses of a public /29, every one to TCP 1433; raw `pattern: 1 all` | China Telecom Fujian |
-| 125.229.172.48 | 2024-05-23 | 2025-06-11 | 1 Meraki flow to the same /29, same verdict value | Chunghwa Telecom, Taiwan |
-| 167.172.33.16 | 2023-04-14 | 2026-05-24 | one `GET /` to an internal NGINX host, answered HTTP 400 | DigitalOcean |
+**One parser finding.** On an NGINX access-log row the client address sat in `dest_ip`, and only the raw
+log showed the direction. The taxonomy now says to search NGINX against both fields.
 
-The NGINX row is a parser finding: the client address sat in `dest_ip`, and only the raw access log
-showed the direction. The taxonomy now says to search NGINX against both fields.
+## 3 — Verdicts
 
-## 3 — Verdicts, and two readings the skill did not have
-
-The map in `result-normalization.md` classed the Palo Alto rows BLOCKED and the Meraki `1` rows
+The map in `result-normalization.md` classed the firewall denies BLOCKED and the Meraki `1` rows
 UNDETERMINED, as it should: the raw `pattern: 1 all` was pulled on two rows and still does not state a
-disposition. The Cloudflare and Salesforce rows are OBSERVED; the NGINX 400 is the application
-refusing, not a control.
-
-None of that decides anything, because of the dates. Twelve to forty-three months separate each match
-from the advisory's own last sighting of the address, and the registry puts four of seven in commercial
-hosting that consumer VPN services exit through and three in national carrier space. The shared-
-infrastructure rule the SafePay run produced covered addresses whose own rows name a CDN or code host; it
-did not cover an address that is simply *old* and *reassigned*. The skill now reads both the same way:
-**stale, shared — not attributable**, outside the bands, no "hit".
-
-The wpscan hash was the harder call. An exact SHA-256 match on an advisory hash is what band 3 is
-written for. But the file is the public release of an open-source scanner, which the advisory lists
-because the actor uses it, and so does every web application tester. The match proves the tool was on
-that endpoint on that day; it says nothing about who ran it or why. The skill now carries a heading for
-this — *tools from the actor's kit on staff endpoints* — reported with user, host, `activity_type` and
-dates, outside the bands, and handed to `soc-investigate` with the first question already written:
-*does this user have a reason to run it?*
+disposition. The HTTP 400 is the application refusing, not a control. None of that decided anything,
+because of the dates above.
 
 ## 4 — Behaviour, not indicators
 
@@ -129,16 +112,15 @@ and the narrow ones are where a human looks.
 ## Report, as handed back
 
 **Impacted?** No evidence that this actor's activity reached the environment. No match is attributable
-to the actor. Seven of 515 addresses matched, each a year or more after the advisory last saw it and
-all in shared or carrier space, all inbound and denied, undetermined or refused. The domains never
-appeared. Three open-source tools the advisory lists in the actor's kit were found on staff endpoints,
-one by exact hash: present, owner's reason unknown, handed to investigation. **Confidence: Medium** —
-most IP indicators stopped being observed before the span this run searched, which was itself far wider
-than the skill now allows.
+to the actor. The few addresses that matched did so a year or more after the advisory last saw them, all
+in shared or carrier space, all inbound and denied, undetermined or refused. The domains never appeared.
+Open-source tools the advisory lists in the actor's kit were found on staff endpoints, one by exact hash:
+present, owner's reason unknown, handed to investigation. **Confidence: Medium** — most IP indicators
+stopped being observed before the span this run searched, which was itself far wider than the skill now
+allows.
 
 **Positioned to detect?** Deferred to the `detection-coverage` run of 2026-11-19 on the same advisory,
-linked rather than repeated: nine of eleven parents detectable, Active Scanning not covered, Automated
-Exfiltration enabled with no telemetry.
+linked rather than repeated.
 
 **Terminal action:** none offered. No band-3 entity existed. Separately, and on the analyst's
 instruction, the threat-briefing of 2026-11-19 was sent to two roster members from the same tenant:
