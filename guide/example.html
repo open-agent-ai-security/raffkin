@@ -306,7 +306,7 @@ it's <strong>one actor exercising many identities.</strong></p>
 <code>activity_type = "password-checkout" AND source_user_entity_id = "UANpaul.thomas17954@dev.skybridge.com"
 AND NOT safe_value = null</code>). Two pivots settled it.</p>
 <p><strong>Pivot 1 — the IP (<code>exabeam_search_events</code>):</strong></p>
-<pre><code class="language-jsonc">{&quot;arg0&quot;: {&quot;filter&quot;: &quot;src_ip:\&quot;198.51.100.57\&quot;&quot;,
+<pre><code class="language-jsonc">{&quot;searchRequest&quot;: {&quot;filter&quot;: &quot;src_ip:\&quot;198.51.100.57\&quot;&quot;,
   &quot;fields&quot;: [&quot;time&quot;,&quot;user&quot;,&quot;activity_type&quot;,&quot;product&quot;,&quot;src_ip&quot;,&quot;dest_host&quot;],
   &quot;orderBy&quot;: [&quot;time DESC&quot;], &quot;startTime&quot;: &quot;2026-06-01T00:00:00Z&quot;, &quot;endTime&quot;: &quot;2026-06-04T00:00:00Z&quot;, &quot;limit&quot;: 20}}
 </code></pre>
@@ -320,7 +320,7 @@ AND NOT safe_value = null</code>). Two pivots settled it.</p>
 <p>One IP, VPN in, then endpoint logins as a rotating cast of users. That is the fingerprint of a
 coordinated push, not 800 coincidences.</p>
 <p><strong>Pivot 2 — a representative user (<code>exabeam_search_events</code>):</strong></p>
-<pre><code class="language-jsonc">{&quot;arg0&quot;: {&quot;filter&quot;: &quot;activity_type:\&quot;password-checkout\&quot; AND user:\&quot;paul.thomas17954\&quot;&quot;,
+<pre><code class="language-jsonc">{&quot;searchRequest&quot;: {&quot;filter&quot;: &quot;activity_type:\&quot;password-checkout\&quot; AND user:\&quot;paul.thomas17954\&quot;&quot;,
   &quot;fields&quot;: [&quot;time&quot;,&quot;user&quot;,&quot;activity_type&quot;,&quot;product&quot;,&quot;src_ip&quot;,&quot;dest_host&quot;],
   &quot;orderBy&quot;: [&quot;time DESC&quot;], &quot;startTime&quot;: &quot;2026-06-01T00:00:00Z&quot;, &quot;endTime&quot;: &quot;2026-06-04T00:00:00Z&quot;, &quot;limit&quot;: 20}}
 </code></pre>

@@ -796,6 +796,25 @@ def test_the_captured_payload_keeps_what_was_attempted():
         f"the record lost which case was attempted: {rows[-1].get('target')!r}")
 
 
+def test_the_renamed_wrapper_keeps_what_was_attempted():
+    """The proxy build live on 2026-12-11 wraps arguments under `request` (`searchRequest` on the search
+    tools) instead of `arg0`/`arg1`. The audit record must still say which case was attempted."""
+    import tempfile
+    step = json.loads(json.dumps(REAL_STEP))
+    step["toolCall"]["args"]["ToolName"] = "exabeam_update_case"
+    step["toolCall"]["args"]["Arguments"] = {"request": {"caseId": "ABC-456", "stage": "CLOSED"}}
+    with tempfile.TemporaryDirectory() as d:
+        log = pathlib.Path(d) / "gate.jsonl"
+        e = {**os.environ, "CLAUDE_PLUGIN_ROOT": str(PLUGIN), "RAFFKIN_GATE_LOG": str(log),
+             "RAFFKIN_GATE_STATE_DIR": d}
+        subprocess.run([sys.executable, str(HOOK), "--antigravity"],
+                       input=json.dumps(step), capture_output=True, text=True, env=e)
+        rows = [json.loads(l) for l in log.read_text().splitlines() if l.strip()]
+    assert rows, "the decision was never recorded"
+    assert rows[-1].get("target") == {"caseId": "ABC-456", "stage": "CLOSED"}, (
+        f"the renamed wrapper lost which case was attempted: {rows[-1].get('target')!r}")
+
+
 def test_a_key_spelling_cannot_hide_the_server_or_the_tool():
     """The generalisation of the defect, rather than the one spelling that caused it: a host that renames
     these keys by case must not be able to turn the gate off by doing so."""

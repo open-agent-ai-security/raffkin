@@ -51,8 +51,8 @@ secret.
 `neutralize_output(text, allowed_hosts, mail) -> (clean_text, notes)` is pure and deterministic. The
 bridge applies it to the free-text fields of the five write tools — `note`, `alertDescription`,
 `alertName`, `supportingReason`, `closedReason`, `tags`, and for `exabeam_send_email` the `subject`
-and `body`, the body in **mail mode**. (The Exabeam MCP wraps some arguments in `arg0`/`arg1`
-envelopes; the bridge looks inside them.)
+and `body`, the body in **mail mode**. (The Exabeam MCP wraps arguments in an envelope — `request`/`searchRequest` on current
+builds, `arg0`/`arg1` on older ones; the bridge looks inside either.)
 
 1. **HTML autolinks and tags.** `<https://x>` is read as a link before the tag pass can read it as a tag
    named `https`. Then the executable and embedding elements are removed (`script`, `iframe`, `object`,

@@ -195,8 +195,19 @@ def test_governed_tools_are_all_documented_in_tool_map():
     undocumented = sorted(t for t in canonical if t not in TOOL_MAP_MD)
     assert not undocumented, f"governed tools missing from tool-map.md: {undocumented}"
 
-def test_write_tools_are_exactly_the_arg1_family():
-    """The four write tools named by the tool-map's arg1 convention must be exactly
+def test_skills_do_not_teach_the_retired_wrapper():
+    """The MCP proxy renamed its argument wrapper from `arg0`/`arg1` to `request`/`searchRequest` (live
+    2026-12-11). A skill that still teaches the old key costs every run a failed first call, and the bridge's
+    guards are keyed on the wrapper, so prose and code move together. The tool-map alone may name the old
+    key, once, as the recovery note for an older proxy."""
+    skills = ROOT / "plugin" / "skills"
+    offenders = sorted(str(p.relative_to(ROOT)) for p in skills.rglob("*.md")
+                       if p.name != "tool-map.md" and re.search(r"`arg[01]`|\"arg[01]\"", p.read_text()))
+    assert not offenders, offenders
+
+
+def test_write_tools_are_exactly_the_request_wrapper_family():
+    """The four write tools named by the tool-map's write-wrapper convention must be exactly
     the create/update family, split correctly across allow (create) and ask (update)."""
     for verb in SAFE_WRITES:
         assert tier_has(ALLOW, verb)

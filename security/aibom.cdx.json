@@ -104,7 +104,7 @@
         "value": "security/gen_aibom.py (deterministic, from repo sources)"
       }
     ],
-    "timestamp": "2026-10-23T23:01:20Z"
+    "timestamp": "2026-12-11T15:30:30Z"
   },
   "components": [
     {
@@ -337,7 +337,7 @@
     {
       "bom-ref": "service:exabeam-mcp",
       "name": "Exabeam New-Scale MCP",
-      "description": "External tool surface reached through the bundled connector: 26 tools (Threat Center, Search, detection rules, context tables) and NO containment capability. Registered via plugin/.mcp.json as a bundled MCP server.",
+      "description": "External tool surface reached through the bundled connector: 34 tools (Threat Center, Search, detection rules, context tables) and NO containment capability. Registered via plugin/.mcp.json as a bundled MCP server.",
       "endpoint": "https://api.<region>.exabeam.cloud/mcp",
       "authenticated": true,
       "x-trust-boundary": true,
@@ -360,7 +360,7 @@
       "properties": [
         {
           "name": "mcp:toolCount",
-          "value": "26"
+          "value": "34"
         },
         {
           "name": "mcp:toolCountBasis",

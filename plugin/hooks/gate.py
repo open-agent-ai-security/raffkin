@@ -442,15 +442,16 @@ def _agy_tool_name(raw: str) -> str:
 
 
 def _unwrap_positional(d):
-    """`{"arg0": {...}}` -> `{...}`.
+    """`{"arg0": {...}}` or `{"request": {...}}` -> `{...}`.
 
-    A captured `call_mcp_tool` step nests the real arguments one level down under positional names:
-    `Arguments: {arg0: {caseId: "ABC-123"}}`. Without unwrapping, the audit record keeps the decision but
+    A captured `call_mcp_tool` step nests the real arguments one level down under the proxy's wrapper key:
+    positional names (`Arguments: {arg0: {caseId: "ABC-123"}}`) on older proxy builds, `request` or
+    `searchRequest` on the build live since 2026-12. Without unwrapping, the audit record keeps the decision but
     loses its `target` -- WHICH case was closed -- and a log that cannot say what was touched is most of
     the way to no log at all."""
     if not isinstance(d, dict) or not d:
         return d
-    if all(re.fullmatch(r"arg\d+", str(k)) for k in d):
+    if all(re.fullmatch(r"arg\d+|request|searchrequest", str(k).lower()) for k in d):
         merged = {}
         for _, v in sorted(d.items(), key=lambda kv: str(kv[0])):
             if isinstance(v, dict):

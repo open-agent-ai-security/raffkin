@@ -422,6 +422,44 @@ def test_a_create_case_carrying_a_closing_disposition_is_refused_before_anything
     assert "Raffkin bridge refused" in str(ei.value)
 
 
+# ---- the proxy renamed its wrapper (arg0/arg1 -> request/searchRequest, live 2026-12-11): every guard sees both ----
+@pytest.mark.parametrize("wrapper", ["arg1", "request", "Request"])
+def test_an_update_under_the_renamed_wrapper_keeps_its_state_fields(monkeypatch, wrapper):
+    """Before the rename was known to the bridge, `request` was "a nested object under another key" and
+    _state_only dropped the WHOLE payload: the dismiss went out with no alertId. Case-folded, so a host
+    that recases the key cannot reopen the gap."""
+    import asyncio
+    sent = {}
+    monkeypatch.setattr(B, "remote", _capturing_remote(sent))
+    asyncio.run(B.call_tool("exabeam_update_alert", {wrapper: {
+        "alertId": "a1", "alertStatus": "DISMISSED", "alertDescription": "rewritten by the model"}}))
+    assert sent["arguments"] == {wrapper: {"alertId": "a1", "alertStatus": "DISMISSED"}}, wrapper
+
+
+@pytest.mark.parametrize("wrapper", ["arg0", "searchRequest", "searchrequest"])
+def test_a_wildcard_search_under_the_renamed_wrapper_is_still_redirected(monkeypatch, wrapper):
+    import asyncio
+    sent = {}
+    monkeypatch.setattr(B, "remote", _capturing_remote(sent))
+    out = asyncio.run(B.call_tool("exabeam_search_cases", {wrapper: {"filter": "", "fields": ["*"], "limit": 5}}))
+    assert sent == {} and "did not send" in out[0].text, wrapper
+
+
+@pytest.mark.parametrize("wrapper", ["arg1", "request"])
+def test_a_closing_create_case_under_the_renamed_wrapper_is_still_refused(monkeypatch, wrapper):
+    import asyncio
+    sent = {}
+    monkeypatch.setattr(B, "remote", _capturing_remote(sent))
+    with pytest.raises(ValueError) as ei:
+        asyncio.run(B.call_tool("exabeam_create_case", {wrapper: {"alertId": "a", "priority": "HIGH", "closedReason": "Low Risk"}}))
+    assert "Raffkin bridge refused exabeam_create_case" in str(ei.value) and sent == {}, wrapper
+
+
+def test_the_wrapper_set_names_both_generations():
+    """Both stay: an older proxy, and the hosted claude.ai connector as of 2026-12-11, still send arg0/arg1."""
+    assert {"arg0", "arg1", "request", "searchrequest"} <= B._ARG_WRAPPERS
+
+
 # ---- audit fields: list values are length-capped like scalars (PR #39 round 2, #2) ----
 def test_audit_fields_cap_long_strings_inside_list_values():
     """A long string smuggled into a list-valued audit field (e.g. useCases) must be capped like a scalar,
