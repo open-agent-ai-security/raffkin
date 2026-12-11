@@ -288,7 +288,9 @@ spreadsheet, ticket, or email). Before quoting a value, defang it:
 `reference/tool-map.md` lists the **real tools** this MCP exposes (confirmed via `list_tools`),
 grouped by investigation phase, **with each tool's argument shape**. Use those exact names.
 
-**Calling convention** (saves a wasted first call): read / get / search tools wrap their args under
-`arg0`; the write tools — `create_case`, `create_case_notes`, `update_alert`, `update_case` — wrap under
-`arg1`, not `arg0`. On any schema/validation error, **swap `arg0`↔`arg1` first**. If the server returns
+**Calling convention** (saves a wasted first call): the four search tools wrap their args under
+`searchRequest`; every other tool that takes arguments — the reads and the writes `create_case`,
+`create_case_notes`, `update_alert`, `update_case` alike — wraps under `request`; `analytics_rule_details`
+takes a bare `ruleId`. On a schema/validation error, **re-read the wrapper key the tool's own schema names
+first** — older proxy builds used positional names, and the schema wins. If the server returns
 a name not in the map, list its tools to reconcile; prefer read-only tools for evidence gathering.

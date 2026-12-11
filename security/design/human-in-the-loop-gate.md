@@ -113,8 +113,9 @@ Three differences, each of which disabled part of the gate when the payload was 
 the keys are PascalCase, so the server was never seen — the bundled allow tier went inert and a bare
 deny-tier name got **no decision at all**; the tool name sits beside the server rather than nested under
 `toolCall`, while the step's own `name` is the dispatcher and not the tool; and arguments arrive
-positionally wrapped (`Arguments.arg0`), so a record kept its decision and lost its target. Key lookup is
-therefore case-insensitive and positional wrappers are unwrapped, with the captured payload pinned as a
+wrapped (`Arguments.arg0` in this capture; `request`/`searchRequest` on the proxy build live since
+2026-12), so a record kept its decision and lost its target. Key lookup is therefore case-insensitive and
+both wrapper generations are unwrapped, with the captured payload pinned as a
 fixture in `tests/test_hook_gate.py`. The lesson is the one the release bar already encodes: a contract
 read from documentation is a hypothesis, and this one was wrong in three places at once.
 

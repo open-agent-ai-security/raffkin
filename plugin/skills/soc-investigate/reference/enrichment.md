@@ -16,7 +16,7 @@ unknown-to-HR account, a threat-intel IP).
 
 - `exabeam_context_table_list` — **no args** (call with `{}`). Returns every context table with its
   `id`, `name`, and `attributes` (each attribute has `displayName`, `id`, `isKey`).
-- `exabeam_get_context_table_records` — `arg0: {` **`tableId`** `, limit, offset }`. Returns rows.
+- `exabeam_get_context_table_records` — `request: {` **`tableId`** `, limit, offset }`. Returns rows.
 
 Table names are **tenant-specific** (a real tenant had 114 tables, many with generated names like
 `Entra-ID-User-4893…` or `Okta-Context-User-8743…`). **Don't hardcode names — discover at runtime:**
@@ -65,7 +65,7 @@ apps). These are the cleanest positive explanations:
 **Membership test inside a search** (cheapest — no need to hand-list values; the column qualifier is
 required, see `search-cookbook.md`):
 ```jsonc
-{"arg0": {"filter": "src_ip IN \"Threat Intel IPs\".\"IP Address\"",
+{"searchRequest": {"filter": "src_ip IN \"Threat Intel IPs\".\"IP Address\"",
   "fields": ["time","user","src_ip","dest_host","action"],
   "orderBy": ["time DESC"], "startTime": "<t-24h>", "endTime": "<t>", "limit": 100}}
 ```
@@ -75,7 +75,7 @@ required, see `search-cookbook.md`):
 // 1) find the identity table
 {}                                   // → exabeam_context_table_list, pick the Entra/Okta table id
 // 2) read it
-{"arg0": {"tableId": "<id-from-list>", "limit": 50}}   // → exabeam_get_context_table_records
+{"request": {"tableId": "<id-from-list>", "limit": 50}}   // → exabeam_get_context_table_records
 ```
 
 ## The discipline

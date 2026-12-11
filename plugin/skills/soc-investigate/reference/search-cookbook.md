@@ -17,11 +17,11 @@ exact field names below; **do not invent fields** — if you need one that isn't
 Field Summary query (last section) rather than guessing.
 
 > Names, not shapes, are what break first. If a call fails schema validation, it's almost always the
-> `arg0`/`arg1` wrapper (see `tool-map.md`), not the filter — fix the wrapper first.
+> wrapper key — `searchRequest` on the search tools (see `tool-map.md`) — not the filter — fix the wrapper first.
 
 ## The request shape (`SearchDetails`)
 
-`exabeam_search_events` wraps its argument under **`arg0`**. The object is the API's `SearchDetails`:
+`exabeam_search_events` wraps its argument under **`searchRequest`**. The object is the API's `SearchDetails`:
 
 | Field | Required | What it does |
 |---|---|---|
@@ -37,7 +37,7 @@ Field Summary query (last section) rather than guessing.
 Minimal call:
 
 ```json
-{"arg0": {
+{"searchRequest": {
   "filter": "user:\"jsmith\"",
   "fields": ["time","activity_type","src_host","dest_host","src_ip","result"],
   "startTime": "2024-04-01T00:00:00Z",
@@ -206,17 +206,17 @@ There is no entity-lookup tool; you baseline with search. Since server-side aggr
 
 ```jsonc
 // What does jsmith normally do? Pull a wide sample; read the activity_type spread client-side.
-{"arg0": {"filter": "user:\"jsmith\"",
+{"searchRequest": {"filter": "user:\"jsmith\"",
   "fields": ["time","activity_type","src_ip","dest_host","result"],
   "orderBy": ["time DESC"], "startTime": "<t-7d>", "endTime": "<t>", "limit": 1000}}
 
 // Baseline sign-in origins: pull auth events over 30d and eyeball the src_ip / country set.
-{"arg0": {"filter": "user:\"jsmith\" AND activity_type:\"authentication-successful\"",
+{"searchRequest": {"filter": "user:\"jsmith\" AND activity_type:\"authentication-successful\"",
   "fields": ["time","src_ip","geo_src_ip.country"],
   "orderBy": ["time DESC"], "startTime": "<t-30d>", "endTime": "<t>", "limit": 1000}}
 
 // Cheap "does it ever happen?" check — read totalRows, not the rows.
-{"arg0": {"filter": "user:\"jsmith\" AND geo_src_ip.country:\"ru\"",
+{"searchRequest": {"filter": "user:\"jsmith\" AND geo_src_ip.country:\"ru\"",
   "fields": ["time"], "startTime": "<t-30d>", "endTime": "<t>", "limit": 1}}
 ```
 
@@ -229,22 +229,22 @@ Each answer feeds the next filter.
 
 ```jsonc
 // User's activity in the alert window — the spine of the timeline
-{"arg0": {"filter": "user:\"jsmith\"",
+{"searchRequest": {"filter": "user:\"jsmith\"",
   "fields": ["time","activity_type","src_host","dest_host","src_ip","dest_ip","result"],
   "orderBy": ["time DESC"], "startTime": "<alert-start>", "endTime": "<alert-end>", "limit": 200}}
 
 // Everything on the host the alert named (who else touched it?)
-{"arg0": {"filter": "(src_host:\"FIN-LT-014\" OR dest_host:\"FIN-LT-014\")",
+{"searchRequest": {"filter": "(src_host:\"FIN-LT-014\" OR dest_host:\"FIN-LT-014\")",
   "fields": ["time","user","activity_type","process_name","dest_ip"],
   "orderBy": ["time DESC"], "startTime": "<t-24h>", "endTime": "<t>", "limit": 200}}
 
 // What ran on the host (process/endpoint view)
-{"arg0": {"filter": "host:\"FIN-LT-014\" AND NOT process_name:null",
+{"searchRequest": {"filter": "host:\"FIN-LT-014\" AND NOT process_name:null",
   "fields": ["time","user","process_name","parent_process","command","file_hash"],
   "orderBy": ["time DESC"], "startTime": "<t-24h>", "endTime": "<t>", "limit": 200}}
 
 // Fan-out from an IP (who else, what destinations)
-{"arg0": {"filter": "src_ip:\"203.0.113.7\"",
+{"searchRequest": {"filter": "src_ip:\"203.0.113.7\"",
   "fields": ["time","user","dest_host","dest_ip","dest_port","action"],
   "orderBy": ["time DESC"], "startTime": "<t-24h>", "endTime": "<t>", "limit": 200}}
 ```
@@ -254,7 +254,7 @@ For Exabeam Advanced Analytics risk, go straight to the rule-trigger events and 
 often decides the verdict before any correlation-rule reading.
 
 ```jsonc
-{"arg0": {"filter": "activity_type:\"rule-trigger\" AND platform:\"Exabeam AA\" AND user:\"jsmith\"",
+{"searchRequest": {"filter": "activity_type:\"rule-trigger\" AND platform:\"Exabeam AA\" AND user:\"jsmith\"",
   "fields": ["time","rule","rule_reason","original_risk_score","rawLogIds"],
   "orderBy": ["original_risk_score DESC"],
   "startTime": "<alert-start>", "endTime": "<alert-end>", "limit": 50}}
@@ -265,7 +265,7 @@ often decides the verdict before any correlation-rule reading.
 
 ### Auth-failure / brute-force shape
 ```jsonc
-{"arg0": {"filter": "dest_user:\"jsmith\" AND activity_type:\"authentication\" AND result:\"failed\"",
+{"searchRequest": {"filter": "dest_user:\"jsmith\" AND activity_type:\"authentication\" AND result:\"failed\"",
   "fields": ["time","src_ip","auth_method","logon_type","result"],
   "orderBy": ["time DESC"], "startTime": "<t-6h>", "endTime": "<t>", "limit": 500}}
 ```
@@ -273,7 +273,7 @@ Then tell spray from a single fat-fingered client: pull the failed attempts and 
 client-side (server-side `groupBy` is unreliable). `totalRows` gives the volume; the rows give the
 spread of sources:
 ```jsonc
-{"arg0": {"filter": "dest_user:\"jsmith\" AND result:\"failed\"",
+{"searchRequest": {"filter": "dest_user:\"jsmith\" AND result:\"failed\"",
   "fields": ["time","src_ip","auth_method"],
   "orderBy": ["time DESC"], "startTime": "<t-6h>", "endTime": "<t>", "limit": 1000}}
 ```
@@ -281,7 +281,7 @@ spread of sources:
 ### Watchlist / allowlist test (context tables)
 ```jsonc
 // Is the source IP cataloged in a watchlist context table? (column qualifier is required)
-{"arg0": {"filter": "src_ip IN \"Threat Intel IPs\".\"IP Address\"",
+{"searchRequest": {"filter": "src_ip IN \"Threat Intel IPs\".\"IP Address\"",
   "fields": ["time","user","src_ip","dest_host","action"],
   "orderBy": ["time DESC"], "startTime": "<t-24h>", "endTime": "<t>", "limit": 100}}
 ```
@@ -294,17 +294,17 @@ value-sets do the heavy lifting (patterns below are real in-product query shapes
 
 ```jsonc
 // Malicious-domain beaconing across all DNS (regex over dns_query)
-{"arg0": {"filter": "(dns_query = RGX(\".*katz-stealer\\.com.*\") OR dns_query = RGX(\".*twist2katz\\.com.*\"))",
+{"searchRequest": {"filter": "(dns_query = RGX(\".*katz-stealer\\.com.*\") OR dns_query = RGX(\".*twist2katz\\.com.*\"))",
   "fields": ["time","user","src_host","dns_query"],
   "orderBy": ["time DESC"], "startTime": "<t-30d>", "endTime": "<t>", "limit": 500}}
 
 // Logins from sanctioned/high-risk geographies (dotted geo field + value-set + activity value-set)
-{"arg0": {"filter": "geo_src_ip.country:(\"ru\",\"kp\",\"ir\",\"sy\",\"cu\") AND activity_type:(\"app-login\",\"authentication-successful\",\"vpn-login\",\"remote-logon\")",
+{"searchRequest": {"filter": "geo_src_ip.country:(\"ru\",\"kp\",\"ir\",\"sy\",\"cu\") AND activity_type:(\"app-login\",\"authentication-successful\",\"vpn-login\",\"remote-logon\")",
   "fields": ["time","user","src_ip","geo_src_ip.country","activity_type","result"],
   "orderBy": ["time DESC"], "startTime": "<t-30d>", "endTime": "<t>", "limit": 500}}
 
 // Rare-process hunt (regex on process_name)
-{"arg0": {"filter": "process_name = RGX(\".*(mimikatz|psexec|rundll32).*\")",
+{"searchRequest": {"filter": "process_name = RGX(\".*(mimikatz|psexec|rundll32).*\")",
   "fields": ["time","user","host","process_name","parent_process","command"],
   "orderBy": ["time DESC"], "startTime": "<t-30d>", "endTime": "<t>", "limit": 200}}
 ```
@@ -321,7 +321,7 @@ value-sets do the heavy lifting (patterns below are real in-product query shapes
 rules, tags, useCases, user, vendor`). **Verified live** — this exact query returns real alerts:
 
 ```jsonc
-{"arg0": {"filter": "caseId:null",
+{"searchRequest": {"filter": "caseId:null",
   "fields": ["alertId","alertName","priority","riskScore","user","mitres","rules","creationTimestamp"],
   "orderBy": ["riskScore DESC"], "startTime": "<t-24h>", "endTime": "<t>", "limit": 500}}
 ```
@@ -344,7 +344,7 @@ spread off the rows.
 The sample query:
 
 ```jsonc
-{"arg0": {"filter": "",
+{"searchRequest": {"filter": "",
   "fields": ["time","product","vendor","activity_type"],
   "orderBy": ["time DESC"], "startTime": "<t-24h>", "endTime": "<t>", "limit": 200}}
 ```

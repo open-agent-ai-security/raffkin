@@ -172,7 +172,7 @@ query you ran, never from the case title alone.
 
 ## Tool names & calling convention
 
-Use the same `exabeam_*` tools and `arg0`/`arg1` convention as `soc-investigate` (see its
+Use the same `exabeam_*` tools and `searchRequest`/`request` wrapper convention as `soc-investigate` (see its
 `reference/tool-map.md`). For queue work the workhorses are `exabeam_search_cases` (the queue),
 `exabeam_get_case_details` (a cluster's rules/entities), and `exabeam_search_events` (baseline a
 converged-on entity). **On the searches (`search_cases` / `search_events`), always override

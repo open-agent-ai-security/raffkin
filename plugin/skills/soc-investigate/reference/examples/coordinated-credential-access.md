@@ -56,7 +56,7 @@ AND NOT safe_value = null`). Two pivots settled it.
 
 **Pivot 1 — the IP (`exabeam_search_events`):**
 ```jsonc
-{"arg0": {"filter": "src_ip:\"198.51.100.57\"",
+{"searchRequest": {"filter": "src_ip:\"198.51.100.57\"",
   "fields": ["time","user","activity_type","product","src_ip","dest_host"],
   "orderBy": ["time DESC"], "startTime": "2026-06-01T00:00:00Z", "endTime": "2026-06-04T00:00:00Z", "limit": 20}}
 ```
@@ -73,7 +73,7 @@ coordinated push, not 800 coincidences.
 
 **Pivot 2 — a representative user (`exabeam_search_events`):**
 ```jsonc
-{"arg0": {"filter": "activity_type:\"password-checkout\" AND user:\"paul.thomas17954\"",
+{"searchRequest": {"filter": "activity_type:\"password-checkout\" AND user:\"paul.thomas17954\"",
   "fields": ["time","user","activity_type","product","src_ip","dest_host"],
   "orderBy": ["time DESC"], "startTime": "2026-06-01T00:00:00Z", "endTime": "2026-06-04T00:00:00Z", "limit": 20}}
 ```

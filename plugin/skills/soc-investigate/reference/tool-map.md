@@ -5,24 +5,29 @@
 
 # Exabeam MCP — real tool surface
 
-The 26 tools exposed by the live MCP (discovered via `list_tools`). Use these exact
+The 34 tools exposed by the live MCP (discovered via `list_tools`, 2026-12-11). Use these exact
 names. Grouped by how they serve the investigation loop.
 
 ## Calling convention (read this first)
 
 Each tool takes a **single wrapper object**, and the key differs by tool family — getting it wrong is
-the most common first-call error:
+the most common first-call error. The tool's own schema names the key; this is the build live on
+2026-12-11:
 
-- **Read / get / search tools → `arg0`.** e.g. `exabeam_get_case_details` → `{"arg0": {"caseId": "…"}}`;
-  `exabeam_search_alerts` → `{"arg0": {"filter": "…", "fields": ["alertId","alertName","priority","riskScore","user","rules","creationTimestamp"], "limit": 25, "orderBy": ["riskScore DESC"], "startTime": "…", "endTime": "…"}}`.
-  **One exception:** `exabeam_analytics_rule_details` takes `arg0` as a **bare string** (the rule id:
-  `{"arg0": "C_MCP_…"}`), not a wrapper object — a schema error there is not fixed by the `arg0`↔`arg1`
-  swap below; send the bare string.
-- **Write tools → `arg1`** (NOT `arg0`): `exabeam_create_case`, `exabeam_create_case_notes`,
-  `exabeam_update_alert`, `exabeam_update_case`.
-- **No-arg tools → call with `{}`** (verified via `list_tools`: no `arg0`/`arg1`, empty schema):
-  `exabeam_context_table_list`, `exabeam_correlation_rule_list`, `exabeam_analytics_rule_list`,
+- **The four search tools → `searchRequest`:** `exabeam_search_events`, `exabeam_search_alerts`,
+  `exabeam_search_cases`, `exabeam_search_audit_events`. e.g. `exabeam_search_alerts` →
+  `{"searchRequest": {"filter": "…", "fields": ["alertId","alertName","priority","riskScore","user","rules","creationTimestamp"], "limit": 25, "orderBy": ["riskScore DESC"], "startTime": "…", "endTime": "…"}}`.
+- **Every other tool that takes arguments → `request`**, reads and writes alike: `exabeam_get_case_details`
+  → `{"request": {"caseId": "…"}}`; `exabeam_create_case_notes` → `{"request": {"caseId": "…", "note": "…"}}`;
+  `exabeam_analytics_rule_list` / `exabeam_correlation_rule_list` → `{"request": {}}` (the wrapper is
+  required even when empty; optional `nameContains`, `limit`, `includeDetails`).
+  **One exception:** `exabeam_analytics_rule_details` takes **`ruleId`** at the top level, no wrapper:
+  `{"ruleId": "C_MCP_…"}`.
+- **No-arg tools → call with `{}`** (empty schema): `exabeam_context_table_list`,
   `exabeam_get_mitre_coverage`, `exabeam_get_use_case_score`.
+- **Older proxy builds — and the hosted claude.ai connector as of 2026-12-11 — use positional names:**
+  `arg0` on reads, `arg1` on writes. A validation error naming an unknown property means the server is on
+  the other generation: re-read the tool's schema and send the key it names; never guess a third.
 
 > **`fields` and `orderBy` — override the tool schema; it is wrong here.** The MCP's own parameter
 > descriptions for `search_events` / `search_alerts` / `search_cases` instruct the caller to *always*
@@ -39,13 +44,13 @@ the most common first-call error:
 
 Write-tool fields (required in **bold**):
 
-- `exabeam_create_case_notes` → `arg1: {` **`caseId`** `,` **`note`** `}`
-- `exabeam_create_case` → `arg1: {` **`alertId`** `,` **`priority`** `, assignee, stage, queue, supportingReason }` — opens a case: `stage` may only be `NEW`, `MORE DETAILS`, `INVESTIGATION` or `REMEDIATION`, and `closedReason` is not accepted; a create carrying a closing disposition is refused by the bridge (#163) — close through `update_case` after the analyst's yes
-- `exabeam_update_alert` → `arg1: {` **`alertId`** `, alertStatus (e.g. "DISMISSED"), priority }` — the bridge drops `alertDescription`, `alertName` and `tags` from an update (they replace analyst text; #89) and says so in the reply
-- `exabeam_update_case` → `arg1: {` **`caseId`** `, stage, closedReason (a supported value: "Already Mitigated or Resolved", "False Positive or Duplicate", "Low Risk", "Rule Misconfiguration", "Policy or Setup Issue", "Other"), assignee, priority, queue }` — the bridge drops `supportingReason`, `tags`, `useCases` and the alert fields (the reasoning goes in a case note), and REFUSES the call outright when `closedReason` is not one of the supported values (a close never lands without its disposition)
+- `exabeam_create_case_notes` → `request: {` **`caseId`** `,` **`note`** `}`
+- `exabeam_create_case` → `request: {` **`alertId`** `,` **`priority`** `, assignee, stage, queue, supportingReason }` — opens a case: `stage` may only be `NEW`, `MORE DETAILS`, `INVESTIGATION` or `REMEDIATION`, and `closedReason` is not accepted; a create carrying a closing disposition is refused by the bridge (#163) — close through `update_case` after the analyst's yes
+- `exabeam_update_alert` → `request: {` **`alertId`** `, alertStatus (e.g. "DISMISSED"), priority }` — the bridge drops `alertDescription`, `alertName` and `tags` from an update (they replace analyst text; #89) and says so in the reply
+- `exabeam_update_case` → `request: {` **`caseId`** `, stage, closedReason (a supported value: "Already Mitigated or Resolved", "False Positive or Duplicate", "Low Risk", "Rule Misconfiguration", "Policy or Setup Issue", "Other"), assignee, priority, queue }` — the bridge drops `supportingReason`, `tags`, `useCases` and the alert fields (the reasoning goes in a case note), and REFUSES the call outright when `closedReason` is not one of the supported values (a close never lands without its disposition)
 
-If a call returns a schema/validation error, **swap `arg0`↔`arg1` before anything else** — that's almost
-always the cause.
+If a call returns a schema/validation error, **re-read the wrapper key the tool's schema names before
+anything else** — a wrapper mismatch is almost always the cause.
 
 ## Intake — pull the work item
 - `exabeam_get_alert_details` — full detail for an **alert** ID (use when working an alert)
@@ -67,22 +72,23 @@ always the cause.
 - `exabeam_threat_summary` — summarized threat view
 - `exabeam_get_context_table_records` / `exabeam_context_table_list` — context-table enrichment
   (identity/HR, host/asset, SID/UID mapping, watchlists). `context_table_list` takes no args;
-  `get_context_table_records` → `arg0: {tableId, limit, offset}`. Which tables tip FP/TP and how to use
+  `get_context_table_records` → `request: {tableId, limit, offset}`. Which tables tip FP/TP and how to use
   them: `enrichment.md`.
 
 ## Understand what fired
 - `exabeam_get_correlation_rule_details` — what a correlation rule keys on (fast FP/TP tell)
 - `exabeam_correlation_rule_list` / `exabeam_analytics_rule_list` — list correlation / analytics rules
+  (`{"request": {}}`; the empty wrapper is required)
 - `exabeam_analytics_rule_details` — one analytics / detection-management rule by id *(allow)*. **Odd calling
-  convention:** `arg0` is a bare string, the rule id (e.g. `{"arg0": "C_MCP_C_FF-PC-…"}`), not a wrapper object.
+  convention:** no wrapper — the rule id at the top level, `{"ruleId": "C_MCP_C_FF-PC-…"}`.
 - `exabeam_get_mitre_coverage` — MITRE ATT&CK coverage for the technique
 - `exabeam_get_use_case_score` — use-case detection score
 
-## Act (args under `arg1` — see Calling convention)
+## Act (args under `request` — see Calling convention)
 - `exabeam_create_case` — escalate an alert into a case *(allow — escalation is safe)*
 - `exabeam_create_case_notes` — document the investigation *(allow)*
 - `exabeam_send_email` — send mail from the platform to a person *(ask — human-confirmed on **both** hosts,
-  #137)*. Schema (verified via `list_tools`, 2026-09-02): `arg1: {` **`recipients`** `: [email…],` **`subject`**
+  #137)*. Schema (verified via `list_tools`, 2026-09-02; wrapper re-verified 2026-12-11): `request: {` **`recipients`** `: [email…],` **`subject`**
   `,` **`body`** `}` — `body` is an **HTML fragment** (≤ 8000 chars) rendered as-is into a template, and the MCP
   restricts it to content produced by an Exabeam read tool. Do not infer recipients: an empty list makes the
   tool return the subscription's users to choose from. **Recipients are scoped by the MCP service to active
@@ -97,7 +103,7 @@ always the cause.
 
 ## Never (denied by the host gate on every host; never called regardless)
 - `exabeam_create_analytics_rule` — creates a detection rule in the tenant (server builds it from one of six
-  canned names; `arg1: {ruleName}`). **Denied**, both spellings, on every host: `rule-tuning` produces
+  canned names; `request: {ruleName}`). **Denied**, both spellings, on every host: `rule-tuning` produces
   *proposals* for detection engineering, and no Raffkin skill applies detection content. Recommend; never call.
   `exabeam_update_analytics_rule` — edits an existing rule; **denied** the same way, both spellings.
   The denial is a host control, so it is only ever defense in depth: the instruction never to call them
@@ -106,8 +112,19 @@ always the cause.
   A write tool the MCP grows under a name outside this list still asks (the hook's unknown-tool rule) and
   is treated as a write by the bridge (neutralized, audited, refused in a dry run) until it is classified.
 
+## New on the 2026-12 proxy build — present, not yet classified
+Eight tools the build live on 2026-12-11 exposes that the tier file does not yet name. Until they are
+classified, the host gate **asks** before each one and the bridge treats each as a write (neutralized,
+audited, refused in a dry run) — so they are not part of the investigation loop yet. Wrappers as the
+schema names them:
+- `exabeam_search_audit_events` → `searchRequest: {filter, fields, startTime, endTime, limit, offset, orderBy, groupBy, distinct}` — the platform's own audit log
+- `exabeam_search_entities` → `request: {entityType, filter, limit, cursor}`; `exabeam_get_entity_details` → `request: {entityId}`
+- `exabeam_get_case_history` / `exabeam_get_related_cases` → `request: {caseId}`
+- `exabeam_create_manual_case` → `request: {alertName, alertDescription, priority, stage, assignee, queue, supportingReason}` — a **write**: opens a case with no alert behind it
+- `exabeam_list_tags`, `exabeam_get_instructions` → `{}`
+
 ## Not present (important)
-There is **no entity/Attack-Surface lookup tool and no containment tool** on this server. Get entity
-context by filtering `search_events`/`search_alerts` on the user/host/IP and via context tables — the
-baselining recipes in `search-cookbook.md` show exactly how.
+There is **no containment tool** on this server, and the entity lookups above are not yet classified. Get
+entity context by filtering `search_events`/`search_alerts` on the user/host/IP and via context tables —
+the baselining recipes in `search-cookbook.md` show exactly how.
 Containment (isolate/disable/block/...) is **recommended in the report only** — performed in EDR/IAM.

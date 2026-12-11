@@ -209,7 +209,7 @@ them on any host). Every volume,
 
 ## Tool names, calling convention & constraints
 
-Use the same `exabeam_*` tools and `arg0`/`arg1` convention as `soc-investigate` (see its
+Use the same `exabeam_*` tools and `searchRequest`/`request` wrapper convention as `soc-investigate` (see its
 `reference/tool-map.md`). Key ones here: `exabeam_analytics_rule_list` / `exabeam_correlation_rule_list`
 (no-arg, large — read only the fields you need, from a spill file if your harness provides one),
 `exabeam_get_correlation_rule_details`, `exabeam_context_table_list` /

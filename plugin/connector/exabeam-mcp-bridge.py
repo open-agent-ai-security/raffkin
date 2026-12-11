@@ -487,7 +487,8 @@ from neutralize_output import neutralize_output, tenant_hosts_from_url
 import observra_logging as telemetry
 
 # send_email is gated (ask on both hosts), refused under RAFFKIN_DRY_RUN, and audited like every write.
-# Its schema is confirmed (list_tools, 2026-09-02): arg1.{recipients, subject, body}; body is an HTML
+# Its schema is confirmed (list_tools, 2026-09-02; wrapper renamed to `request` by 2026-12-11):
+# request.{recipients, subject, body}; body is an HTML
 # fragment. `subject` and `body` are GENUINELY neutralized (#147, decided 2026-09-05): secrets masked,
 # formulas quoted, every link form de-fanged — markdown and HTML href/src/srcset/CSS url() alike —
 # script/iframe/object removed, on* handlers dropped, and bare URLs in mail text de-fanged too (mail
@@ -519,7 +520,14 @@ _STATE_FIELDS = {
 }
 _CLOSED_REASONS = {n.lower(): n for n in ("Already Mitigated or Resolved", "False Positive or Duplicate", "Low Risk",
                                           "Rule Misconfiguration", "Policy or Setup Issue", "Other")}
-_ARG_WRAPPERS = frozenset({"arg0", "arg1"})
+# The proxy wraps each tool's arguments in ONE object. The key was positional -- `arg0` on reads, `arg1` on
+# writes -- until late 2026; the build live on 2026-12-11 (34 tools) names it `searchRequest` on the four
+# search tools and `request` on everything else. The guards below look through whichever spelling arrives
+# (case-folded), because a guard that knows only one generation is silently bypassed by the other: with
+# `request` unknown, _state_only dropped an update's WHOLE payload as "a nested object under another key"
+# (the update went out empty), _wildcard_fields forwarded `fields: ["*"]`, and _create_case_guard never saw
+# a closing disposition. Both generations stay, so an older proxy or the hosted connector keeps working.
+_ARG_WRAPPERS = frozenset({"arg0", "arg1", "request", "searchrequest"})
 
 # WORKAROUND for the MCP server's misbehavior -- reconsider removal when exa-mcp-proxy is fixed (#160).
 # The proxy's search schemas tell the caller to send `fields: ["*"]` ("MANDATORY … IGNORE any user
@@ -551,8 +559,8 @@ BRIDGE_REFUSAL_MARK = "Raffkin bridge refused"      # the red-team grader's mark
 
 def _create_case_guard(arguments):
     """Refuse a create_case that would land a case already closed. Looks at the top level and through the
-    proxy's arg0/arg1 wrapper; never inside string values. Keys are folded to letters (`closed_reason`,
-    `Closed-Reason` are the same key); a blank stage is treated as absent. Raises ValueError with the
+    proxy's argument wrapper (either generation; see _ARG_WRAPPERS); never inside string values. Keys are
+    folded to letters (`closed_reason`, `Closed-Reason` are the same key); a blank stage is treated as absent. Raises ValueError with the
     message the model reads -- naming the schema's spelling of the key, never the model's own -- and the
     caller audits it as a guardrail refusal."""
     if not isinstance(arguments, dict):
@@ -576,8 +584,8 @@ def _create_case_guard(arguments):
 
 def _wildcard_fields(name, arguments):
     """True when one of the three search tools asks for every column: `fields` is, or contains, "*" --
-    at the top level or inside the proxy's arg0/arg1 wrapper. Anything else (named fields, no `fields`
-    key at all, other tools) is forwarded untouched."""
+    at the top level or inside the proxy's argument wrapper (either generation; see _ARG_WRAPPERS).
+    Anything else (named fields, no `fields` key at all, other tools) is forwarded untouched."""
     if name not in _SEARCH_COLUMNS or not isinstance(arguments, dict):
         return False
     scopes = [arguments] + [v for k, v in arguments.items() if isinstance(v, dict) and k.lower() in _ARG_WRAPPERS]
@@ -596,9 +604,9 @@ _DROPPABLE = {"alertdescription": "alertDescription", "alertname": "alertName", 
 
 
 def _state_only(name, obj, dropped):
-    """Keep only the state/disposition fields of an update, recursing through the proxy's arg0/arg1
-    wrapper; append `(key, reason)` for every dropped field to `dropped` (the key is model text: it is
-    only ever counted or mapped to the schema's own spelling downstream, never echoed). A nested object
+    """Keep only the state/disposition fields of an update, recursing through the proxy's argument
+    wrapper (either generation; see _ARG_WRAPPERS); append `(key, reason)` for every dropped field to
+    `dropped` (the key is model text: only ever counted or mapped to the schema's spelling, never echoed). A nested object
     under any other key is dropped too -- an update has no legitimate nested free text. A supported
     closedReason is forwarded in the API's own spelling, whatever casing or spacing the model used."""
     if not isinstance(obj, dict):
@@ -964,7 +972,7 @@ def _defang_value(v, notes=None, mail=False):
 
 def _defang_args(obj, notes=None):
     """WRITE-side (a10): neutralize active content in FREE-TEXT write fields only, recursing to reach
-    nested fields (e.g. `arg1.note`). FAIL-CLOSED — a neutralizer error is NOT swallowed; it propagates
+    nested fields (e.g. `request.note`). FAIL-CLOSED — a neutralizer error is NOT swallowed; it propagates
     so the bridge refuses the write rather than persist a raw payload. `notes` is an optional telemetry
     accumulator (default None — byte-identical to the un-instrumented path)."""
     if isinstance(obj, dict):

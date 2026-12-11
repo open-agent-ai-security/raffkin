@@ -8,6 +8,19 @@
 Notable changes to Raffkin (named socxen before 1.0). Versions track `plugin/.claude-plugin/plugin.json`; releases follow the dev→main
 governance model (feature → `dev`, release `dev` → `main`).
 
+## [Unreleased]
+
+### Fixed
+
+- **The bridge's guards look through the MCP proxy's renamed argument wrapper.** The proxy now wraps
+  arguments under `searchRequest` (the four search tools) and `request` (everything else) where it used
+  positional `arg0`/`arg1`. The bridge knew only the old names, so on the current build an alert or case
+  update had its whole payload dropped as an unknown nested field and went out empty, a `fields: ["*"]`
+  search was forwarded instead of redirected, and a `create_case` carrying a closing disposition was not
+  refused. Both generations are now recognised, case-folded, and the hook's audit record unwraps either so
+  it keeps which case was touched. The skills and the tool map teach the current key and say how to tell
+  which generation a server is on. Measured against production on 2026-12-11: 34 tools.
+
 ## [1.1.0] — 2026-10-23
 
 **Raffkin runs on Google Antigravity.** A third host, beside Claude Code and Codex: the plugin's skills,
